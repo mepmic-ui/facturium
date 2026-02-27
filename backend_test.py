@@ -85,7 +85,7 @@ class FacturiumAPITester:
                 
                 # Verify required fields
                 if data.get("type_client") == "B2B" and data.get("raison_sociale") == "ACME Solutions SAS":
-                    client_id = data.get("id")
+                    client_id = data.get("id") or data.get("_id")  # Handle both id and _id
                     if client_id:
                         self.created_clients.append(client_id)
                         self.log_result("Create B2B Client", True, 
