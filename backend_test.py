@@ -123,7 +123,7 @@ class FacturiumAPITester:
                 data = response.json()
                 
                 if data.get("type_client") == "B2C" and data.get("nom") == "Martin":
-                    client_id = data.get("id")
+                    client_id = data.get("id") or data.get("_id")  # Handle both id and _id
                     if client_id:
                         self.created_clients.append(client_id)
                         self.log_result("Create B2C Client", True, 
