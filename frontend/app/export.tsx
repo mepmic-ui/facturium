@@ -43,12 +43,12 @@ export default function ExportScreen() {
         <View style={styles.header}>
           <Ionicons name="download" size={48} color="#16A34A" />
           <Text style={styles.title}>Export Comptable</Text>
-          <Text style={styles.subtitle}>G\u00e9n\u00e9rez vos fichiers pour la comptabilit\u00e9</Text>
+          <Text style={styles.subtitle}>Générez vos fichiers pour la comptabilité</Text>
         </View>
 
-        {/* P\u00e9riode */}
+        {/* Période */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>P\u00e9riode d'export</Text>
+          <Text style={styles.sectionTitle}>Période d'export</Text>
           <View style={styles.dateRow}>
             <View style={styles.dateField}>
               <Text style={styles.label}>Du (AAAAMMJJ)</Text>
@@ -83,14 +83,14 @@ export default function ExportScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Export FEC</Text>
           <Text style={styles.sectionDesc}>
-            Le Fichier des \u00c9critures Comptables (FEC) est obligatoire pour l'administration fiscale fran\u00e7aise.
+            Le Fichier des Écritures Comptables (FEC) est obligatoire pour l'administration fiscale française.
           </Text>
           <TouchableOpacity style={styles.exportBtn} onPress={handleExportFec}>
             <View style={styles.exportIcon}>
               <Ionicons name="document-text" size={24} color="#7C3AED" />
             </View>
             <View style={styles.exportInfo}>
-              <Text style={styles.exportTitle}>T\u00e9l\u00e9charger le FEC</Text>
+              <Text style={styles.exportTitle}>Télécharger le FEC</Text>
               <Text style={styles.exportSubtitle}>Format .txt conforme aux normes DGFIP</Text>
             </View>
             <Ionicons name="download-outline" size={24} color="#7C3AED" />
@@ -110,7 +110,7 @@ export default function ExportScreen() {
             </View>
             <View style={styles.exportInfo}>
               <Text style={styles.exportTitle}>Export Factures</Text>
-              <Text style={styles.exportSubtitle}>Toutes les factures de la p\u00e9riode</Text>
+              <Text style={styles.exportSubtitle}>Toutes les factures de la période</Text>
             </View>
             <Ionicons name="download-outline" size={24} color="#2563EB" />
           </TouchableOpacity>
@@ -121,7 +121,7 @@ export default function ExportScreen() {
             </View>
             <View style={styles.exportInfo}>
               <Text style={styles.exportTitle}>Export Clients</Text>
-              <Text style={styles.exportSubtitle}>Liste compl\u00e8te des clients</Text>
+              <Text style={styles.exportSubtitle}>Liste complète des clients</Text>
             </View>
             <Ionicons name="download-outline" size={24} color="#16A34A" />
           </TouchableOpacity>
@@ -142,7 +142,7 @@ export default function ExportScreen() {
         <View style={styles.infoCard}>
           <Ionicons name="information-circle" size={20} color="#2563EB" />
           <Text style={styles.infoText}>
-            Les exports sont g\u00e9n\u00e9r\u00e9s en temps r\u00e9el. Le FEC respecte le format impos\u00e9 par l'article A47 A-1 du Livre des proc\u00e9dures fiscales.
+            Les exports sont générés en temps réel. Le FEC respecte le format imposé par l'article A47 A-1 du Livre des procédures fiscales.
           </Text>
         </View>
       </ScrollView>
