@@ -120,7 +120,7 @@ export default function FactureDetailScreen() {
 
   if (!facture) return null;
 
-  const modesPaiement = ['Virement', 'CB', 'Ch\u00e8que', 'Esp\u00e8ces'];
+  const modesPaiement = ['Virement', 'CB', 'Chèque', 'Espèces'];
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
