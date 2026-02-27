@@ -197,8 +197,8 @@ export default function FactureDetailScreen() {
               ))
             )}
             <View style={styles.soldeCard}>
-              <View style={styles.soldeRow}><Text style={styles.soldeLabel}>Total pay\u00e9</Text><Text style={styles.soldePaye}>{formatCurrency(totalPaye)}</Text></View>
-              <View style={styles.soldeRow}><Text style={styles.soldeLabel}>Reste \u00e0 payer</Text><Text style={[styles.soldeReste, resteAPayer <= 0 && { color: '#16A34A' }]}>{formatCurrency(Math.max(0, resteAPayer))}</Text></View>
+              <View style={styles.soldeRow}><Text style={styles.soldeLabel}>Total payé</Text><Text style={styles.soldePaye}>{formatCurrency(totalPaye)}</Text></View>
+              <View style={styles.soldeRow}><Text style={styles.soldeLabel}>Reste à payer</Text><Text style={[styles.soldeReste, resteAPayer <= 0 && { color: '#16A34A' }]}>{formatCurrency(Math.max(0, resteAPayer))}</Text></View>
             </View>
           </View>
         )}
