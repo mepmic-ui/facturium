@@ -68,7 +68,7 @@ export default function FactureDetailScreen() {
   };
 
   const handleAnnuler = () => {
-    Alert.alert('Annuler la facture', '\u00cates-vous s\u00fbr ?', [
+    Alert.alert('Annuler la facture', 'Êtes-vous sûr ?', [
       { text: 'Non', style: 'cancel' },
       { text: 'Oui, annuler', style: 'destructive', onPress: async () => {
         setActionLoading(true);
