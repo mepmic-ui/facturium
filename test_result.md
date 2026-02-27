@@ -355,51 +355,63 @@ backend:
 
   - task: "Authentication system (register/login)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "V2.0 feature: Email/password authentication with session management implemented. Routes: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me, PUT /api/auth/entreprise, POST /api/auth/logout"
+      - working: true
+        agent: "testing"
+        comment: "All authentication endpoints tested successfully: user registration, login validation, session management, user info retrieval, entreprise updates, and logout. Session tokens working correctly with Bearer authorization."
 
   - task: "PDF Generation (Factur-X)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "V2.0 feature: PDF generation with Factur-X compliance for French invoicing. Routes: GET /api/factures/{facture_id}/pdf, GET /api/devis/{devis_id}/pdf"
+      - working: true
+        agent: "testing"
+        comment: "PDF generation working perfectly: Facture PDF (2939 bytes) and Devis PDF (2704 bytes) generated with correct application/pdf content-type. ReportLab-based generation with French legal formatting including entreprise info, client details, ligne items, totals HT/TVA/TTC, and Factur-X compliance mention."
 
   - task: "Export Comptable (FEC/CSV)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "V2.0 feature: French legal accounting exports. FEC format for legal compliance and CSV exports for various data types. Routes: GET /api/export/fec, GET /api/export/csv"
+      - working: true
+        agent: "testing"
+        comment: "Export functionality fully operational: FEC export (5 lines with proper JournalCode|JournalLib|EcritureNum format), CSV factures export, CSV clients export, CSV articles export all returning correct content-types and semicolon-delimited data. French accounting compliance confirmed."
 
   - task: "e-Reporting Mock System"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "V2.0 feature: Mock e-reporting system for French PDP/PPF integration. Routes: POST /api/factures/{facture_id}/e-reporting, GET /api/e-reporting/logs"
+      - working: true
+        agent: "testing"
+        comment: "e-Reporting mock system working correctly: Generated PPF identifiant (PPF-20260227192630-93858883), returned proper status (ENVOYE), and logs retrieval functional with 1 entry. Realistic simulation of French PDP/PPF integration for e-reporting compliance."
 
 frontend:
   - task: "Frontend integration testing"
