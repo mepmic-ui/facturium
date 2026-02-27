@@ -37,6 +37,24 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "facturium"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
       ]
     },
     "web": {
@@ -71,8 +89,16 @@
     "assetBundlePatterns": [
       "**/*"
     ],
-    "description": "FACTURIUM - Application de facturation française avec gestion des devis, factures, clients et paiements. Conforme Factur-X.",
-    "githubUrl": "https://github.com/facturium/app",
-    "primaryColor": "#2563EB"
+    "description": "FACTURIUM - Application de facturation française professionnelle. Gérez vos devis, factures, clients et paiements. Génération PDF Factur-X, export FEC/CSV, e-Reporting. Conforme à la législation française.",
+    "githubUrl": "https://github.com/facturium/facturium-app",
+    "primaryColor": "#2563EB",
+    "splash": {
+      "image": "./assets/images/splash-image.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#2563EB"
+    },
+    "locales": {
+      "fr": "./locales/fr.json"
+    }
   }
 }
