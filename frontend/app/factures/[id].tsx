@@ -222,7 +222,7 @@ export default function FactureDetailScreen() {
         {/* Actions */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Actions</Text>
-          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#F3E8FF' }]} onPress={() => Linking.openURL(downloadFacturePdf(id!))}>
+          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#F3E8FF' }]} onPress={() => downloadAndSharePdf('factures', id!, facture.numero)}>
             <Ionicons name="document" size={20} color="#7C3AED" />
             <Text style={{ fontSize: 15, fontWeight: '600', color: '#7C3AED' }}>Télécharger PDF Factur-X</Text>
           </TouchableOpacity>
