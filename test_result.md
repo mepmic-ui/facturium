@@ -254,7 +254,7 @@ agent_communication:
     - agent: "main"
     - message: "MVP FACTURIUM complet - Backend 21/21 tests passés, Frontend fonctionnel"
 
-user_problem_statement: "Test the FACTURIUM backend API for French invoicing application at https://devis-track.preview.emergentagent.com/api/"
+user_problem_statement: "Test the FACTURIUM v2.0 backend API with new features at https://devis-track.preview.emergentagent.com/api/"
 
 backend:
   - task: "Dashboard endpoint"
