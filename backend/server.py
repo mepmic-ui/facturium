@@ -1754,7 +1754,7 @@ async def generate_logo(
             
             sub_text = "FACTURATION"
             sub_font_size = int(font_size * 0.35)
-            sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", sub_font_size)
+            sub_font = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", sub_font_size)
             sub_bbox = draw.textbbox((0, 0), sub_text, font=sub_font)
             sub_w = sub_bbox[2] - sub_bbox[0]
             sub_x = cx - sub_w // 2
