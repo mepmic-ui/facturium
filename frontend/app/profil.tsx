@@ -54,6 +54,10 @@ export default function ProfilScreen() {
           <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
             <Text style={styles.loginBtnText}>Se connecter</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={styles.downloadActionBtn} onPress={() => router.push('/download')}>
+            <Ionicons name="phone-portrait-outline" size={20} color="#2563EB" />
+            <Text style={styles.downloadActionText}>Télécharger sur mobile</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
