@@ -1,0 +1,6 @@
+{
+  "CFBundleDisplayName": "FACTURIUM",
+  "NSCameraUsageDescription": "Scanner des documents et reçus",
+  "NSPhotoLibraryUsageDescription": "Importer des documents depuis la galerie",
+  "NSPhotoLibraryAddUsageDescription": "Sauvegarder les PDF générés"
+}
