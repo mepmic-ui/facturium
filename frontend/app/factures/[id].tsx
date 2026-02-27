@@ -61,7 +61,7 @@ export default function FactureDetailScreen() {
       await emettreFacture(id!);
       fetchData();
     } catch (error) {
-      Alert.alert('Erreur', 'Impossible d\'\u00e9mettre la facture');
+      Alert.alert('Erreur', 'Impossible d\'émettre la facture');
     } finally {
       setActionLoading(false);
     }
