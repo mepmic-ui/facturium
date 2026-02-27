@@ -152,7 +152,7 @@ export default function FactureDetailScreen() {
 
         {/* Lignes */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>D\u00e9tail ({facture.lignes.length} ligne{facture.lignes.length > 1 ? 's' : ''})</Text>
+          <Text style={styles.sectionTitle}>Détail ({facture.lignes.length} ligne{facture.lignes.length > 1 ? 's' : ''})</Text>
           {facture.lignes.map((ligne, index) => (
             <View key={index} style={styles.ligneItem}>
               <View style={styles.ligneMain}>
