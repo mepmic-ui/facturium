@@ -183,7 +183,7 @@ export default function FactureDetailScreen() {
               )}
             </View>
             {paiements.length === 0 ? (
-              <View style={styles.noPaiement}><Text style={styles.noPaiementText}>Aucun paiement enregistr\u00e9</Text></View>
+              <View style={styles.noPaiement}><Text style={styles.noPaiementText}>Aucun paiement enregistré</Text></View>
             ) : (
               paiements.map((p, i) => (
                 <View key={i} style={styles.paiementItem}>
