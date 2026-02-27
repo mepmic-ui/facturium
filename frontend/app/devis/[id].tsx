@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIn
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { getDevis, getClient, envoyerDevis, accepterDevis, refuserDevis, transformerDevis, deleteDevis } from '../../src/services/api';
+import { getDevis, getClient, envoyerDevis, accepterDevis, refuserDevis, transformerDevis, deleteDevis, downloadDevisPdf } from '../../src/services/api';
 import { Devis, Client } from '../../src/types';
 import { StatusBadge } from '../../src/components/StatusBadge';
 
