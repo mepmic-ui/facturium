@@ -1721,7 +1721,7 @@ async def generate_logo(
         
         try:
             euro_font_size = int(euro_r * 1.4)
-            euro_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", euro_font_size)
+            euro_font = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", euro_font_size)
             euro_bbox = draw.textbbox((0, 0), "€", font=euro_font)
             ew = euro_bbox[2] - euro_bbox[0]
             eh = euro_bbox[3] - euro_bbox[1]
