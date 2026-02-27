@@ -8,7 +8,95 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
 });
+
+// Auth token management
+let authToken: string | null = null;
+
+export const setAuthToken = (token: string | null) => {
+  authToken = token;
+  if (token) {
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+  } else {
+    delete api.defaults.headers.common['Authorization'];
+  }
+};
+
+export const getAuthToken = () => authToken;
+
+// Auth API
+export interface LoginData {
+  email: string;
+  password: string;
+}
+
+export interface RegisterData {
+  email: string;
+  password: string;
+  name?: string;
+  entreprise_nom?: string;
+}
+
+export interface AuthUser {
+  user_id: string;
+  email: string;
+  name?: string;
+  picture?: string;
+  entreprise_nom?: string;
+  entreprise_siret?: string;
+  entreprise_adresse?: string;
+  entreprise_ville?: string;
+  entreprise_code_postal?: string;
+  entreprise_tva?: string;
+  session_token?: string;
+}
+
+export const register = async (data: RegisterData): Promise<AuthUser> => {
+  const response = await api.post('/auth/register', data);
+  if (response.data.session_token) {
+    setAuthToken(response.data.session_token);
+  }
+  return response.data;
+};
+
+export const login = async (data: LoginData): Promise<AuthUser> => {
+  const response = await api.post('/auth/login', data);
+  if (response.data.session_token) {
+    setAuthToken(response.data.session_token);
+  }
+  return response.data;
+};
+
+export const exchangeSession = async (sessionId: string): Promise<AuthUser> => {
+  const response = await api.post('/auth/session', { session_id: sessionId });
+  if (response.data.session_token) {
+    setAuthToken(response.data.session_token);
+  }
+  return response.data;
+};
+
+export const getCurrentUser = async (): Promise<AuthUser | null> => {
+  try {
+    const response = await api.get('/auth/me');
+    return response.data;
+  } catch (error) {
+    return null;
+  }
+};
+
+export const updateEntreprise = async (data: Partial<AuthUser>): Promise<AuthUser> => {
+  const response = await api.put('/auth/entreprise', data);
+  return response.data;
+};
+
+export const logout = async (): Promise<void> => {
+  try {
+    await api.post('/auth/logout');
+  } finally {
+    setAuthToken(null);
+  }
+};
 
 // Dashboard
 export const getDashboardStats = async (): Promise<DashboardStats> => {
@@ -116,6 +204,10 @@ export const deleteDevis = async (id: string): Promise<void> => {
   await api.delete(`/devis/${id}`);
 };
 
+export const downloadDevisPdf = (id: string): string => {
+  return `${API_URL}/api/devis/${id}/pdf`;
+};
+
 // Factures
 export const getFactures = async (statut?: string, client_id?: string): Promise<Facture[]> => {
   const params: any = {};
@@ -149,6 +241,10 @@ export const deleteFacture = async (id: string): Promise<void> => {
   await api.delete(`/factures/${id}`);
 };
 
+export const downloadFacturePdf = (id: string): string => {
+  return `${API_URL}/api/factures/${id}/pdf`;
+};
+
 // Paiements
 export const getPaiements = async (facture_id?: string): Promise<Paiement[]> => {
   const params = facture_id ? { facture_id } : {};
@@ -169,4 +265,21 @@ export const deletePaiement = async (id: string): Promise<void> => {
 export const envoyerEReporting = async (factureId: string): Promise<any> => {
   const response = await api.post(`/factures/${factureId}/e-reporting`);
   return response.data;
+};
+
+export const getEReportingLogs = async (): Promise<any[]> => {
+  const response = await api.get('/e-reporting/logs');
+  return response.data;
+};
+
+// Export
+export const getExportFecUrl = (dateDebut: string, dateFin: string): string => {
+  return `${API_URL}/api/export/fec?date_debut=${dateDebut}&date_fin=${dateFin}`;
+};
+
+export const getExportCsvUrl = (type: string, dateDebut?: string, dateFin?: string): string => {
+  let url = `${API_URL}/api/export/csv?type_export=${type}`;
+  if (dateDebut) url += `&date_debut=${dateDebut}`;
+  if (dateFin) url += `&date_fin=${dateFin}`;
+  return url;
 };
