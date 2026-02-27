@@ -138,6 +138,10 @@ export default function DevisDetailScreen() {
         {/* Actions */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Actions</Text>
+          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#F3E8FF' }]} onPress={() => Linking.openURL(downloadDevisPdf(id!))}>
+            <Ionicons name="document" size={20} color="#7C3AED" />
+            <Text style={[styles.actionBtnTextWhite, { color: '#7C3AED' }]}>Télécharger PDF Factur-X</Text>
+          </TouchableOpacity>
           {devis.statut === 'BROUILLON' && (
             <TouchableOpacity style={[styles.actionBtn, styles.primaryBtn]} onPress={() => handleAction('envoyer')} disabled={actionLoading}>
               <Ionicons name="send" size={20} color="#FFF" />
