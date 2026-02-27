@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Linking, Platform, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Linking, Platform, Share, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
+const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 const EXPO_PROJECT_URL = 'exp://devis-track.ngrok.io';
-const APP_STORE_URL = 'https://apps.apple.com/app/facturium/id000000000'; // À remplacer avec l'ID réel
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.facturium.app'; // À remplacer avec l'ID réel
+const APP_STORE_URL = 'https://apps.apple.com/app/facturium/id000000000';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.facturium.app';
 
 export default function DownloadScreen() {
   const router = useRouter();
