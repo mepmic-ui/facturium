@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { Client, Article, Devis, Facture, Paiement, DashboardStats, Ligne } from '../types';
 
-const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'https://devis-track.preview.emergentagent.com';
+const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 const api = axios.create({
   baseURL: `${API_URL}/api`,
