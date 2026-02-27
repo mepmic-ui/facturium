@@ -61,7 +61,7 @@ export default function DashboardScreen() {
         <View style={styles.welcomeSection}>
           <Text style={styles.welcomeText}>Bienvenue sur</Text>
           <Text style={styles.brandText}>FACTURIUM</Text>
-          <Text style={styles.subtitleText}>Votre gestion de facturation simplifi\u00e9e</Text>
+          <Text style={styles.subtitleText}>Votre gestion de facturation simplifiée</Text>
         </View>
 
         {/* Quick Actions */}
@@ -109,13 +109,13 @@ export default function DashboardScreen() {
             color="#D97706"
           />
           <StatCard
-            title="Factures \u00e9mises"
+            title="Factures émises"
             value={stats?.factures_emises || 0}
             icon="receipt"
             color="#2563EB"
           />
           <StatCard
-            title="Factures pay\u00e9es"
+            title="Factures payées"
             value={stats?.factures_payees || 0}
             icon="checkmark-circle"
             color="#16A34A"
@@ -133,7 +133,7 @@ export default function DashboardScreen() {
             </View>
             <View style={styles.revenueDivider} />
             <View style={styles.revenueItem}>
-              <Text style={styles.revenueLabel}>Cette ann\u00e9e</Text>
+              <Text style={styles.revenueLabel}>Cette année</Text>
               <Text style={styles.revenueValue}>{formatCurrency(stats?.ca_annee || 0)}</Text>
             </View>
           </View>
