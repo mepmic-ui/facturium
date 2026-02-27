@@ -67,7 +67,7 @@ export default function DevisDetailScreen() {
   };
 
   const handleDelete = () => {
-    Alert.alert('Supprimer le devis', '\u00cates-vous s\u00fbr ?', [
+    Alert.alert('Supprimer le devis', 'Êtes-vous sûr ?', [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
         try {
