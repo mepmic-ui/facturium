@@ -102,6 +102,158 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
+user_problem_statement: "FACTURIUM - Application de facturation française avec gestion clients B2B/B2C, articles, devis, factures et paiements"
+
+backend:
+  - task: "Dashboard API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "Dashboard retourne correctement les stats (clients, articles, devis, factures, CA)"
+
+  - task: "Clients CRUD API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "CRUD complet B2B/B2C fonctionne correctement"
+
+  - task: "Articles CRUD API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "Création avec auto-génération de référence fonctionne"
+
+  - task: "Devis Flow API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "Workflow complet: création, envoi, acceptation, transformation en facture"
+
+  - task: "Factures Flow API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "Création directe et depuis devis, émission, calculs corrects"
+
+  - task: "Paiements API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "testing"
+        - comment: "Enregistrement paiement et mise à jour automatique statut facture"
+
+frontend:
+  - task: "Dashboard Screen"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Affichage stats, quick actions, CA mois/année"
+
+  - task: "Clients List Screen"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/clients.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Liste avec recherche, badges B2B/B2C, FAB pour ajout"
+
+  - task: "Articles List Screen"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/articles.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Liste avec références, prix HT et TVA"
+
+  - task: "Devis List Screen"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/devis.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Liste avec numéros, statuts et montants TTC"
+
+  - task: "Factures List Screen"
+    implemented: true
+    working: true
+    file: "/app/frontend/app/(tabs)/factures.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+        - agent: "main"
+        - comment: "Liste avec statuts colorés et montants"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus: []
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+    - message: "MVP FACTURIUM complet - Backend 21/21 tests passés, Frontend fonctionnel"
+
 user_problem_statement: "Test the FACTURIUM backend API for French invoicing application at https://devis-track.preview.emergentagent.com/api/"
 
 backend:
