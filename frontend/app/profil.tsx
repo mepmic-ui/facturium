@@ -142,6 +142,11 @@ export default function ProfilScreen() {
             <Text style={styles.actionText}>Export comptable (FEC / CSV)</Text>
             <Ionicons name="chevron-forward" size={20} color="#CBD5E1" />
           </TouchableOpacity>
+          <TouchableOpacity style={styles.actionItem} onPress={() => router.push('/download')}>
+            <Ionicons name="phone-portrait-outline" size={22} color="#2563EB" />
+            <Text style={styles.actionText}>Télécharger sur mobile</Text>
+            <Ionicons name="chevron-forward" size={20} color="#CBD5E1" />
+          </TouchableOpacity>
           <TouchableOpacity style={[styles.actionItem, styles.logoutItem]} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={22} color="#DC2626" />
             <Text style={[styles.actionText, { color: '#DC2626' }]}>Se déconnecter</Text>
