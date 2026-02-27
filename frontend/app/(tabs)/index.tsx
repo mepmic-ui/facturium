@@ -180,6 +180,15 @@ const styles = StyleSheet.create({
     padding: 24,
     marginBottom: 20,
   },
+  welcomeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  profileBtn: {
+    padding: 4,
+  },
   welcomeText: {
     fontSize: 14,
     color: 'rgba(255,255,255,0.8)',
