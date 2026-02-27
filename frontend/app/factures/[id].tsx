@@ -105,7 +105,7 @@ export default function FactureDetailScreen() {
     setActionLoading(true);
     try {
       await envoyerEReporting(id!);
-      Alert.alert('Succ\u00e8s', 'e-Reporting envoy\u00e9 (MOCK)');
+      Alert.alert('Succès', 'e-Reporting envoyé (MOCK)');
       fetchData();
     } catch (error) {
       Alert.alert('Erreur', 'Impossible d\'envoyer l\'e-reporting');
