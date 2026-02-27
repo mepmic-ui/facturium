@@ -1621,6 +1621,171 @@ async def export_csv(
         headers={"Content-Disposition": f"attachment; filename=export_{type_export}_{datetime.now().strftime('%Y%m%d')}.csv"}
     )
 
+# ==================== LOGO GENERATION ====================
+from PIL import Image as PILImage, ImageDraw, ImageFont
+import math
+
+@api_router.get("/logo/png")
+async def generate_logo(
+    size: int = Query(default=512, ge=64, le=2048),
+    style: str = Query(default="full")  # full, icon, text
+):
+    """Génère le logo FACTURIUM en PNG haute qualité"""
+    
+    img = PILImage.new('RGBA', (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    
+    # Couleurs
+    primary = (37, 99, 235)       # #2563EB
+    primary_dark = (30, 64, 175)  # #1E40AF
+    white = (255, 255, 255)
+    light_blue = (239, 246, 255)  # #EFF6FF
+    
+    cx, cy = size // 2, size // 2
+    
+    if style in ("full", "icon"):
+        # === FOND CARRÉ ARRONDI ===
+        padding = int(size * 0.05)
+        radius = int(size * 0.18)
+        rect = [padding, padding, size - padding, size - padding]
+        
+        # Dessiner le fond arrondi avec gradient simulé
+        draw.rounded_rectangle(rect, radius=radius, fill=primary)
+        
+        # Highlight subtil en haut
+        highlight_rect = [padding, padding, size - padding, cy - int(size * 0.1)]
+        overlay = PILImage.new('RGBA', (size, size), (0, 0, 0, 0))
+        overlay_draw = ImageDraw.Draw(overlay)
+        overlay_draw.rounded_rectangle(rect, radius=radius, fill=(255, 255, 255, 25))
+        img = PILImage.alpha_composite(img, overlay)
+        draw = ImageDraw.Draw(img)
+        
+        # === ICÔNE DE DOCUMENT/FACTURE ===
+        doc_w = int(size * 0.38)
+        doc_h = int(size * 0.44)
+        doc_x = cx - doc_w // 2
+        doc_y = int(size * 0.12)
+        corner_fold = int(size * 0.10)
+        
+        # Document principal (rectangle blanc arrondi)
+        doc_radius = int(size * 0.04)
+        doc_rect = [doc_x, doc_y, doc_x + doc_w, doc_y + doc_h]
+        draw.rounded_rectangle(doc_rect, radius=doc_radius, fill=white)
+        
+        # Coin plié (triangle)
+        fold_points = [
+            (doc_x + doc_w - corner_fold, doc_y),
+            (doc_x + doc_w, doc_y + corner_fold),
+            (doc_x + doc_w - corner_fold, doc_y + corner_fold),
+        ]
+        draw.polygon(fold_points, fill=light_blue)
+        # Ligne du pli
+        draw.line([(doc_x + doc_w - corner_fold, doc_y), (doc_x + doc_w, doc_y + corner_fold)], fill=primary, width=max(1, size // 200))
+        
+        # Lignes de texte simulées sur le document
+        line_y_start = doc_y + int(doc_h * 0.22)
+        line_margin_x = int(doc_w * 0.15)
+        line_height = int(doc_h * 0.08)
+        line_spacing = int(doc_h * 0.13)
+        
+        for i in range(4):
+            ly = line_y_start + i * line_spacing
+            lw_factor = [0.7, 0.55, 0.65, 0.4][i]
+            lx1 = doc_x + line_margin_x
+            lx2 = doc_x + line_margin_x + int((doc_w - 2 * line_margin_x) * lw_factor)
+            line_rect = [lx1, ly, lx2, ly + line_height]
+            line_color = primary if i == 0 else (203, 213, 225)  # First line blue, others gray
+            draw.rounded_rectangle(line_rect, radius=max(1, line_height // 2), fill=line_color)
+        
+        # Coche / checkmark en bas du document
+        check_cx = doc_x + doc_w - int(doc_w * 0.25)
+        check_cy = doc_y + doc_h - int(doc_h * 0.18)
+        check_r = int(size * 0.045)
+        draw.ellipse(
+            [check_cx - check_r, check_cy - check_r, check_cx + check_r, check_cy + check_r],
+            fill=(22, 163, 74)  # Green
+        )
+        # Petite coche blanche
+        cs = int(check_r * 0.5)
+        draw.line(
+            [(check_cx - cs, check_cy), (check_cx - cs // 3, check_cy + cs), (check_cx + cs, check_cy - cs)],
+            fill=white, width=max(1, size // 180)
+        )
+        
+        # === SYMBOLE EURO ===
+        euro_cx = cx + int(size * 0.12)
+        euro_cy = doc_y + doc_h + int(size * 0.01)
+        euro_r = int(size * 0.08)
+        draw.ellipse(
+            [euro_cx - euro_r, euro_cy - euro_r, euro_cx + euro_r, euro_cy + euro_r],
+            fill=(251, 191, 36)  # Amber/gold
+        )
+        
+        # Dessiner le symbole € 
+        try:
+            euro_font_size = int(euro_r * 1.4)
+            euro_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", euro_font_size)
+            euro_bbox = draw.textbbox((0, 0), "€", font=euro_font)
+            ew = euro_bbox[2] - euro_bbox[0]
+            eh = euro_bbox[3] - euro_bbox[1]
+            draw.text((euro_cx - ew // 2, euro_cy - eh // 2 - euro_bbox[1]), "€", fill=white, font=euro_font)
+        except:
+            pass
+    
+    if style in ("full", "text"):
+        # === TEXTE "FACTURIUM" ===
+        text = "FACTURIUM"
+        text_color = white if style == "full" else primary
+        
+        try:
+            # Taille du texte
+            target_text_w = int(size * 0.72)
+            font_size = int(size * 0.11)
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", font_size)
+            
+            # Ajuster la taille pour que ça rentre
+            text_bbox = draw.textbbox((0, 0), text, font=font)
+            actual_w = text_bbox[2] - text_bbox[0]
+            if actual_w > target_text_w:
+                font_size = int(font_size * target_text_w / actual_w)
+                font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", font_size)
+                text_bbox = draw.textbbox((0, 0), text, font=font)
+                actual_w = text_bbox[2] - text_bbox[0]
+            
+            text_x = cx - actual_w // 2
+            text_y = int(size * 0.73)
+            
+            draw.text((text_x, text_y), text, fill=text_color, font=font)
+            
+            # Sous-texte
+            sub_text = "FACTURATION"
+            sub_font_size = int(font_size * 0.35)
+            sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", sub_font_size)
+            sub_bbox = draw.textbbox((0, 0), sub_text, font=sub_font)
+            sub_w = sub_bbox[2] - sub_bbox[0]
+            sub_x = cx - sub_w // 2
+            sub_y = text_y + int(font_size * 1.15)
+            sub_color = (191, 219, 254) if style == "full" else (148, 163, 184)
+            draw.text((sub_x, sub_y), sub_text, fill=sub_color, font=sub_font)
+            
+        except Exception as e:
+            logger.error(f"Font error: {e}")
+            # Fallback sans police
+            pass
+    
+    # Sauvegarder en PNG
+    buffer = io.BytesIO()
+    img.save(buffer, format='PNG', optimize=True)
+    buffer.seek(0)
+    
+    filename = f"facturium_logo_{size}x{size}.png"
+    
+    return StreamingResponse(
+        buffer,
+        media_type="image/png",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
 # Include the router in the main app
 app.include_router(api_router)
 
