@@ -61,9 +61,16 @@ export default function DashboardScreen() {
       >
         {/* Header Welcome */}
         <View style={styles.welcomeSection}>
-          <Text style={styles.welcomeText}>Bienvenue sur</Text>
-          <Text style={styles.brandText}>FACTURIUM</Text>
-          <Text style={styles.subtitleText}>Votre gestion de facturation simplifiée</Text>
+          <View style={styles.welcomeHeader}>
+            <View>
+              <Text style={styles.welcomeText}>Bienvenue sur</Text>
+              <Text style={styles.brandText}>FACTURIUM</Text>
+            </View>
+            <TouchableOpacity style={styles.profileBtn} onPress={() => router.push('/profil')}>
+              <Ionicons name="person-circle" size={36} color="#FFF" />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.subtitleText}>{user ? `Bonjour ${user.name || user.email}` : 'Votre gestion de facturation simplifiée'}</Text>
         </View>
 
         {/* Quick Actions */}
