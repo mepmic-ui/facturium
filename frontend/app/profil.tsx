@@ -26,18 +26,18 @@ export default function ProfilScreen() {
       const updated = await updateEntreprise(form);
       updateUser(updated);
       setEditing(false);
-      Alert.alert('Succ\u00e8s', 'Informations mises \u00e0 jour');
+      Alert.alert('Succès', 'Informations mises à jour');
     } catch (error) {
-      Alert.alert('Erreur', 'Impossible de mettre \u00e0 jour');
+      Alert.alert('Erreur', 'Impossible de mettre à jour');
     } finally {
       setLoading(false);
     }
   };
 
   const handleLogout = async () => {
-    Alert.alert('D\u00e9connexion', '\u00cates-vous s\u00fbr ?', [
+    Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Se d\u00e9connecter', style: 'destructive', onPress: async () => {
+      { text: 'Se déconnecter', style: 'destructive', onPress: async () => {
         await logout();
         router.replace('/login');
       }}
@@ -49,8 +49,8 @@ export default function ProfilScreen() {
       <SafeAreaView style={styles.container} edges={['bottom']}>
         <View style={styles.notLoggedIn}>
           <Ionicons name="person-circle-outline" size={80} color="#CBD5E1" />
-          <Text style={styles.notLoggedInTitle}>Non connect\u00e9</Text>
-          <Text style={styles.notLoggedInText}>Connectez-vous pour acc\u00e9der \u00e0 votre profil</Text>
+          <Text style={styles.notLoggedInTitle}>Non connecté</Text>
+          <Text style={styles.notLoggedInText}>Connectez-vous pour accéder à votre profil</Text>
           <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
             <Text style={styles.loginBtnText}>Se connecter</Text>
           </TouchableOpacity>
@@ -90,14 +90,14 @@ export default function ProfilScreen() {
             <View style={styles.editForm}>
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Nom de l'entreprise</Text>
-                <TextInput style={styles.input} value={form.entreprise_nom} onChangeText={(v) => setForm({...form, entreprise_nom: v})} placeholder="Ma Soci\u00e9t\u00e9 SAS" placeholderTextColor="#94A3B8" />
+                <TextInput style={styles.input} value={form.entreprise_nom} onChangeText={(v) => setForm({...form, entreprise_nom: v})} placeholder="Ma Société SAS" placeholderTextColor="#94A3B8" />
               </View>
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>SIRET</Text>
                 <TextInput style={styles.input} value={form.entreprise_siret} onChangeText={(v) => setForm({...form, entreprise_siret: v})} placeholder="12345678901234" placeholderTextColor="#94A3B8" keyboardType="numeric" maxLength={14} />
               </View>
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>N\u00b0 TVA Intracommunautaire</Text>
+                <Text style={styles.label}>N° TVA Intracommunautaire</Text>
                 <TextInput style={styles.input} value={form.entreprise_tva} onChangeText={(v) => setForm({...form, entreprise_tva: v})} placeholder="FR12345678901" placeholderTextColor="#94A3B8" />
               </View>
               <View style={styles.inputGroup}>
@@ -125,11 +125,11 @@ export default function ProfilScreen() {
             </View>
           ) : (
             <View style={styles.infoList}>
-              <InfoRow label="Entreprise" value={user.entreprise_nom || 'Non renseign\u00e9'} />
-              <InfoRow label="SIRET" value={user.entreprise_siret || 'Non renseign\u00e9'} />
-              <InfoRow label="TVA" value={user.entreprise_tva || 'Non renseign\u00e9'} />
-              <InfoRow label="Adresse" value={user.entreprise_adresse || 'Non renseign\u00e9e'} />
-              <InfoRow label="Ville" value={user.entreprise_ville ? `${user.entreprise_code_postal} ${user.entreprise_ville}` : 'Non renseign\u00e9e'} />
+              <InfoRow label="Entreprise" value={user.entreprise_nom || 'Non renseigné'} />
+              <InfoRow label="SIRET" value={user.entreprise_siret || 'Non renseigné'} />
+              <InfoRow label="TVA" value={user.entreprise_tva || 'Non renseigné'} />
+              <InfoRow label="Adresse" value={user.entreprise_adresse || 'Non renseignée'} />
+              <InfoRow label="Ville" value={user.entreprise_ville ? `${user.entreprise_code_postal} ${user.entreprise_ville}` : 'Non renseignée'} />
             </View>
           )}
         </View>
@@ -144,7 +144,7 @@ export default function ProfilScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.actionItem, styles.logoutItem]} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={22} color="#DC2626" />
-            <Text style={[styles.actionText, { color: '#DC2626' }]}>Se d\u00e9connecter</Text>
+            <Text style={[styles.actionText, { color: '#DC2626' }]}>Se déconnecter</Text>
           </TouchableOpacity>
         </View>
 
