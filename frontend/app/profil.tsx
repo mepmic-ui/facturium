@@ -180,6 +180,8 @@ const styles = StyleSheet.create({
   notLoggedInText: { fontSize: 14, color: '#64748B', textAlign: 'center', marginTop: 8, marginBottom: 24 },
   loginBtn: { backgroundColor: '#2563EB', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
   loginBtnText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  downloadActionBtn: { flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 8, backgroundColor: '#EFF6FF', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12 },
+  downloadActionText: { color: '#2563EB', fontSize: 14, fontWeight: '600' },
   userCard: { backgroundColor: '#2563EB', borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 20 },
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#FFF', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   avatarText: { fontSize: 32, fontWeight: '700', color: '#2563EB' },
