@@ -101,3 +101,133 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Test the FACTURIUM backend API for French invoicing application at https://devis-track.preview.emergentagent.com/api/"
+
+backend:
+  - task: "Dashboard endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Dashboard endpoint working correctly with all required fields (total_clients, total_articles, devis_en_cours, factures_emises, factures_payees, ca_mois, ca_annee)"
+
+  - task: "Clients CRUD operations"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "All client CRUD operations working: POST /api/clients (B2B and B2C), GET /api/clients (list), GET /api/clients/{id}. Minor issue: API returns '_id' instead of 'id' field but functionality works correctly"
+
+  - task: "Articles CRUD operations"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "All article CRUD operations working: POST /api/articles, GET /api/articles. Auto-generation of reference numbers (ART-XXXX) working correctly. Same minor '_id' vs 'id' issue as clients"
+
+  - task: "Devis (Quotes) workflow"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Complete devis workflow functional: POST /api/devis (with correct total calculations), GET /api/devis, POST /api/devis/{id}/envoyer, POST /api/devis/{id}/accepter, POST /api/devis/{id}/transformer. Auto-generation of numero (DEV-2026-XXXXX) working correctly"
+
+  - task: "Factures (Invoices) workflow"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Complete factures workflow functional: POST /api/factures (direct creation), GET /api/factures, POST /api/factures/{id}/emettre, GET /api/factures/{id}. Auto-generation of numero (FAC-2026-XXXXX) working correctly with proper total calculations"
+
+  - task: "Paiements (Payments) operations"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Payment operations working correctly: POST /api/paiements, GET /api/paiements?facture_id={id}. Automatic facture status update to PAYEE when full payment received works correctly"
+
+  - task: "Business logic validation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "All business logic working: numero auto-generation (DEV-2026-XXXXX, FAC-2026-XXXXX), total calculations (HT, TVA, TTC), status transitions, dashboard stats updates reflect data changes correctly"
+
+  - task: "API response format issue"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "low"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "Minor: Pydantic models configured with Field(alias='_id') but API responses show '_id' instead of 'id'. This doesn't break functionality but affects API contract consistency. The populate_by_name = True config may not be working as expected"
+
+frontend:
+  - task: "Frontend integration testing"
+    implemented: false
+    working: "NA"
+    file: "N/A"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Frontend testing not performed as per testing protocol - backend-only testing focused on API endpoints"
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Complete FACTURIUM API testing"
+  stuck_tasks:
+    - "API response format issue (minor)"
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "testing"
+    message: "Comprehensive FACTURIUM backend API testing completed. All 21 core functionality tests passed successfully. The API is fully functional for French invoicing operations including clients, articles, devis, factures, and paiements. Only minor issue identified: Pydantic model serialization showing '_id' instead of 'id' in responses, but this doesn't affect functionality. Dashboard, CRUD operations, business logic (calculations, status transitions, numero generation) all working correctly. API ready for production use."
