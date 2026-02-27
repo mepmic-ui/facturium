@@ -1628,7 +1628,8 @@ import math
 @api_router.get("/logo/png")
 async def generate_logo(
     size: int = Query(default=512, ge=64, le=2048),
-    style: str = Query(default="full")  # full, icon, text
+    style: str = Query(default="full"),  # full, icon, text
+    download: bool = Query(default=False)
 ):
     """Génère le logo FACTURIUM en PNG haute qualité"""
     
@@ -1653,7 +1654,6 @@ async def generate_logo(
         draw.rounded_rectangle(rect, radius=radius, fill=primary)
         
         # Highlight subtil en haut
-        highlight_rect = [padding, padding, size - padding, cy - int(size * 0.1)]
         overlay = PILImage.new('RGBA', (size, size), (0, 0, 0, 0))
         overlay_draw = ImageDraw.Draw(overlay)
         overlay_draw.rounded_rectangle(rect, radius=radius, fill=(255, 255, 255, 25))
@@ -1679,7 +1679,6 @@ async def generate_logo(
             (doc_x + doc_w - corner_fold, doc_y + corner_fold),
         ]
         draw.polygon(fold_points, fill=light_blue)
-        # Ligne du pli
         draw.line([(doc_x + doc_w - corner_fold, doc_y), (doc_x + doc_w, doc_y + corner_fold)], fill=primary, width=max(1, size // 200))
         
         # Lignes de texte simulées sur le document
@@ -1694,18 +1693,17 @@ async def generate_logo(
             lx1 = doc_x + line_margin_x
             lx2 = doc_x + line_margin_x + int((doc_w - 2 * line_margin_x) * lw_factor)
             line_rect = [lx1, ly, lx2, ly + line_height]
-            line_color = primary if i == 0 else (203, 213, 225)  # First line blue, others gray
+            line_color = primary if i == 0 else (203, 213, 225)
             draw.rounded_rectangle(line_rect, radius=max(1, line_height // 2), fill=line_color)
         
-        # Coche / checkmark en bas du document
+        # Coche verte en bas du document
         check_cx = doc_x + doc_w - int(doc_w * 0.25)
         check_cy = doc_y + doc_h - int(doc_h * 0.18)
         check_r = int(size * 0.045)
         draw.ellipse(
             [check_cx - check_r, check_cy - check_r, check_cx + check_r, check_cy + check_r],
-            fill=(22, 163, 74)  # Green
+            fill=(22, 163, 74)
         )
-        # Petite coche blanche
         cs = int(check_r * 0.5)
         draw.line(
             [(check_cx - cs, check_cy), (check_cx - cs // 3, check_cy + cs), (check_cx + cs, check_cy - cs)],
@@ -1718,10 +1716,9 @@ async def generate_logo(
         euro_r = int(size * 0.08)
         draw.ellipse(
             [euro_cx - euro_r, euro_cy - euro_r, euro_cx + euro_r, euro_cy + euro_r],
-            fill=(251, 191, 36)  # Amber/gold
+            fill=(251, 191, 36)
         )
         
-        # Dessiner le symbole € 
         try:
             euro_font_size = int(euro_r * 1.4)
             euro_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", euro_font_size)
@@ -1738,12 +1735,10 @@ async def generate_logo(
         text_color = white if style == "full" else primary
         
         try:
-            # Taille du texte
             target_text_w = int(size * 0.72)
             font_size = int(size * 0.11)
             font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", font_size)
             
-            # Ajuster la taille pour que ça rentre
             text_bbox = draw.textbbox((0, 0), text, font=font)
             actual_w = text_bbox[2] - text_bbox[0]
             if actual_w > target_text_w:
@@ -1757,7 +1752,6 @@ async def generate_logo(
             
             draw.text((text_x, text_y), text, fill=text_color, font=font)
             
-            # Sous-texte
             sub_text = "FACTURATION"
             sub_font_size = int(font_size * 0.35)
             sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", sub_font_size)
@@ -1770,7 +1764,6 @@ async def generate_logo(
             
         except Exception as e:
             logger.error(f"Font error: {e}")
-            # Fallback sans police
             pass
     
     # Sauvegarder en PNG
@@ -1780,10 +1773,16 @@ async def generate_logo(
     
     filename = f"facturium_logo_{size}x{size}.png"
     
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = f"attachment; filename={filename}"
+    else:
+        headers["Content-Disposition"] = f"inline; filename={filename}"
+    
     return StreamingResponse(
         buffer,
         media_type="image/png",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers=headers
     )
 
 # Include the router in the main app
