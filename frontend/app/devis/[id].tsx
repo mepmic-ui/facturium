@@ -114,7 +114,7 @@ export default function DevisDetailScreen() {
 
         {/* Lignes */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>D\u00e9tail ({devis.lignes.length} ligne{devis.lignes.length > 1 ? 's' : ''})</Text>
+          <Text style={styles.sectionTitle}>Détail ({devis.lignes.length} ligne{devis.lignes.length > 1 ? 's' : ''})</Text>
           {devis.lignes.map((ligne, index) => (
             <View key={index} style={styles.ligneItem}>
               <View style={styles.ligneMain}>
