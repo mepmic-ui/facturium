@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { getDashboardStats } from '../../src/services/api';
 import { DashboardStats } from '../../src/types';
 import { StatCard } from '../../src/components/StatCard';
+import { useAuth } from '../../src/context/AuthContext';
 
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
