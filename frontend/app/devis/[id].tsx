@@ -55,7 +55,7 @@ export default function DevisDetailScreen() {
         case 'refuser': await refuserDevis(id!); break;
         case 'transformer':
           await transformerDevis(id!);
-          Alert.alert('Succ\u00e8s', 'Le devis a \u00e9t\u00e9 transform\u00e9 en facture');
+          Alert.alert('Succès', 'Le devis a été transformé en facture');
           break;
       }
       fetchData();
