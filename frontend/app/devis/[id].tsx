@@ -145,7 +145,7 @@ export default function DevisDetailScreen() {
           {devis.statut === 'BROUILLON' && (
             <TouchableOpacity style={[styles.actionBtn, styles.primaryBtn]} onPress={() => handleAction('envoyer')} disabled={actionLoading}>
               <Ionicons name="send" size={20} color="#FFF" />
-              <Text style={styles.actionBtnTextWhite}>Marquer comme envoy\u00e9</Text>
+              <Text style={styles.actionBtnTextWhite}>Marquer comme envoyé</Text>
             </TouchableOpacity>
           )}
           {devis.statut === 'ENVOYE' && (
