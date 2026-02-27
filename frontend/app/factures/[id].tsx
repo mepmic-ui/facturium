@@ -221,6 +221,10 @@ export default function FactureDetailScreen() {
         {/* Actions */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Actions</Text>
+          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#F3E8FF' }]} onPress={() => Linking.openURL(downloadFacturePdf(id!))}>
+            <Ionicons name="document" size={20} color="#7C3AED" />
+            <Text style={{ fontSize: 15, fontWeight: '600', color: '#7C3AED' }}>Télécharger PDF Factur-X</Text>
+          </TouchableOpacity>
           {facture.statut === 'BROUILLON' && (
             <TouchableOpacity style={[styles.actionBtn, styles.primaryBtn]} onPress={handleEmettre} disabled={actionLoading}>
               <Ionicons name="send" size={20} color="#FFF" /><Text style={styles.actionBtnTextWhite}>\u00c9mettre la facture</Text>
