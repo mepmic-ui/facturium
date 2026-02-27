@@ -227,7 +227,7 @@ export default function FactureDetailScreen() {
           </TouchableOpacity>
           {facture.statut === 'BROUILLON' && (
             <TouchableOpacity style={[styles.actionBtn, styles.primaryBtn]} onPress={handleEmettre} disabled={actionLoading}>
-              <Ionicons name="send" size={20} color="#FFF" /><Text style={styles.actionBtnTextWhite}>\u00c9mettre la facture</Text>
+              <Ionicons name="send" size={20} color="#FFF" /><Text style={styles.actionBtnTextWhite}>Émettre la facture</Text>
             </TouchableOpacity>
           )}
           {facture.statut !== 'PAYEE' && facture.statut !== 'ANNULEE' && (
