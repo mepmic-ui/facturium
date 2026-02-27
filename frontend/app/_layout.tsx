@@ -66,6 +66,7 @@ function RootLayoutNav() {
         <Stack.Screen name="factures/new" options={{ title: 'Nouvelle Facture', presentation: 'modal' }} />
         <Stack.Screen name="profil" options={{ title: 'Mon Profil', presentation: 'card' }} />
         <Stack.Screen name="export" options={{ title: 'Export Comptable', presentation: 'modal' }} />
+        <Stack.Screen name="download" options={{ title: 'Télécharger', presentation: 'modal' }} />
       </Stack>
     </>
   );
