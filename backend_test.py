@@ -11,7 +11,7 @@ import time
 from datetime import datetime, date, timedelta
 
 # Configuration
-API_BASE = "https://devis-track.preview.emergentagent.com/api"
+API_BASE = "https://facturium-mobile.preview.emergentagent.com/api"
 TIMEOUT = 30
 
 class FacturiumTester:

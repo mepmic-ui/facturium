@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timedelta
 
 # Configuration
-BASE_URL = "https://devis-track.preview.emergentagent.com"
+BASE_URL = "https://facturium-mobile.preview.emergentagent.com"
 API_BASE = f"{BASE_URL}/api"
 
 class FacturiumAPITester:
