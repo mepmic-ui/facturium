@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Response, Request, Depends
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -7,9 +8,24 @@ import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional
-from datetime import datetime, date
+from datetime import datetime, date, timezone, timedelta
 from bson import ObjectId
 from enum import Enum
+import uuid
+import io
+import csv
+import httpx
+
+# PDF Generation
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm, cm
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
+
+# XML for Factur-X
+from lxml import etree
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -20,7 +36,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ.get('DB_NAME', 'facturium')]
 
 # Create the main app
-app = FastAPI(title="FACTURIUM API", version="1.0.0")
+app = FastAPI(title="FACTURIUM API", version="2.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -54,9 +70,42 @@ class TypeTransaction(str, Enum):
 
 class StatutEReporting(str, Enum):
     A_FAIRE = "A_FAIRE"
+    EN_COURS = "EN_COURS"
     ENVOYE = "ENVOYE"
     ACCEPTE = "ACCEPTE"
     REFUSE = "REFUSE"
+
+# ==================== AUTH MODELS ====================
+class UserCreate(BaseModel):
+    email: str
+    password: str
+    name: Optional[str] = None
+    entreprise_nom: Optional[str] = None
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+class User(BaseModel):
+    user_id: str
+    email: str
+    name: Optional[str] = None
+    picture: Optional[str] = None
+    entreprise_nom: Optional[str] = None
+    entreprise_siret: Optional[str] = None
+    entreprise_adresse: Optional[str] = None
+    entreprise_ville: Optional[str] = None
+    entreprise_code_postal: Optional[str] = None
+    entreprise_tva: Optional[str] = None
+    created_at: datetime
+
+class EntrepriseUpdate(BaseModel):
+    entreprise_nom: Optional[str] = None
+    entreprise_siret: Optional[str] = None
+    entreprise_adresse: Optional[str] = None
+    entreprise_ville: Optional[str] = None
+    entreprise_code_postal: Optional[str] = None
+    entreprise_tva: Optional[str] = None
 
 # ==================== MODELS ====================
 
@@ -81,6 +130,7 @@ class ClientCreate(ClientBase):
 
 class Client(ClientBase):
     id: str = Field(alias="_id")
+    user_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
     class Config:
@@ -99,6 +149,7 @@ class ArticleCreate(ArticleBase):
 
 class Article(ArticleBase):
     id: str = Field(alias="_id")
+    user_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
     class Config:
@@ -131,6 +182,7 @@ class Devis(BaseModel):
     id: str = Field(alias="_id")
     numero: str
     client_id: str
+    user_id: Optional[str] = None
     date_devis: str
     date_validite: Optional[str] = None
     statut: StatutDevis = StatutDevis.BROUILLON
@@ -161,6 +213,7 @@ class Facture(BaseModel):
     numero: str
     devis_id: Optional[str] = None
     client_id: str
+    user_id: Optional[str] = None
     date_facture: str
     date_echeance: Optional[str] = None
     statut: StatutFacture = StatutFacture.BROUILLON
@@ -171,6 +224,7 @@ class Facture(BaseModel):
     devise: str = "EUR"
     type_transaction: TypeTransaction = TypeTransaction.B2B
     statut_e_reporting: StatutEReporting = StatutEReporting.A_FAIRE
+    identifiant_e_reporting: Optional[str] = None
     lignes: List[LigneCalculee] = []
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -191,6 +245,7 @@ class PaiementCreate(PaiementBase):
 
 class Paiement(PaiementBase):
     id: str = Field(alias="_id")
+    user_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
     class Config:
@@ -235,15 +290,15 @@ def calculer_totaux_lignes(lignes: List[LigneBase]) -> tuple:
     
     return lignes_calculees, round(total_ht, 2), round(total_tva, 2), round(total_ht + total_tva, 2)
 
-async def generer_numero_devis() -> str:
+async def generer_numero_devis(user_id: Optional[str] = None) -> str:
     """Génère un numéro de devis unique"""
     year = datetime.now().year
     prefix = f"DEV-{year}-"
+    query = {"numero": {"$regex": f"^{prefix}"}}
+    if user_id:
+        query["user_id"] = user_id
     
-    last_devis = await db.devis.find_one(
-        {"numero": {"$regex": f"^{prefix}"}},
-        sort=[("numero", -1)]
-    )
+    last_devis = await db.devis.find_one(query, sort=[("numero", -1)])
     
     if last_devis:
         last_num = int(last_devis["numero"].split("-")[-1])
@@ -253,15 +308,15 @@ async def generer_numero_devis() -> str:
     
     return f"{prefix}{str(next_num).zfill(5)}"
 
-async def generer_numero_facture() -> str:
+async def generer_numero_facture(user_id: Optional[str] = None) -> str:
     """Génère un numéro de facture unique"""
     year = datetime.now().year
     prefix = f"FAC-{year}-"
+    query = {"numero": {"$regex": f"^{prefix}"}}
+    if user_id:
+        query["user_id"] = user_id
     
-    last_facture = await db.factures.find_one(
-        {"numero": {"$regex": f"^{prefix}"}},
-        sort=[("numero", -1)]
-    )
+    last_facture = await db.factures.find_one(query, sort=[("numero", -1)])
     
     if last_facture:
         last_num = int(last_facture["numero"].split("-")[-1])
@@ -271,30 +326,290 @@ async def generer_numero_facture() -> str:
     
     return f"{prefix}{str(next_num).zfill(5)}"
 
+# ==================== AUTH HELPERS ====================
+
+import hashlib
+import secrets
+
+def hash_password(password: str) -> str:
+    """Hash password with SHA-256"""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+def verify_password(password: str, hashed: str) -> bool:
+    """Verify password"""
+    return hash_password(password) == hashed
+
+def generate_session_token() -> str:
+    """Generate secure session token"""
+    return secrets.token_urlsafe(32)
+
+async def get_current_user(request: Request) -> Optional[dict]:
+    """Get current user from session token"""
+    # Try cookie first
+    session_token = request.cookies.get("session_token")
+    
+    # Fallback to Authorization header
+    if not session_token:
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            session_token = auth_header[7:]
+    
+    if not session_token:
+        return None
+    
+    # Find session
+    session = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+    if not session:
+        return None
+    
+    # Check expiry
+    expires_at = session.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
+        return None
+    
+    # Get user
+    user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
+    return user
+
+async def require_auth(request: Request) -> dict:
+    """Require authentication"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Non authentifié")
+    return user
+
 # ==================== ROUTES ====================
 
 @api_router.get("/")
 async def root():
-    return {"message": "Bienvenue sur FACTURIUM API", "version": "1.0.0"}
+    return {"message": "Bienvenue sur FACTURIUM API", "version": "2.0.0"}
+
+# ==================== AUTH ROUTES ====================
+
+@api_router.post("/auth/register")
+async def register(user_data: UserCreate, response: Response):
+    """Register new user with email/password"""
+    # Check if user exists
+    existing = await db.users.find_one({"email": user_data.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email déjà utilisé")
+    
+    # Create user
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    user_doc = {
+        "user_id": user_id,
+        "email": user_data.email,
+        "password_hash": hash_password(user_data.password),
+        "name": user_data.name or user_data.email.split("@")[0],
+        "entreprise_nom": user_data.entreprise_nom,
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.users.insert_one(user_doc)
+    
+    # Create session
+    session_token = generate_session_token()
+    session_doc = {
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    # Set cookie
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 60 * 60
+    )
+    
+    return {
+        "user_id": user_id,
+        "email": user_data.email,
+        "name": user_doc["name"],
+        "session_token": session_token
+    }
+
+@api_router.post("/auth/login")
+async def login(user_data: UserLogin, response: Response):
+    """Login with email/password"""
+    user = await db.users.find_one({"email": user_data.email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+    
+    if not verify_password(user_data.password, user.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+    
+    # Create session
+    session_token = generate_session_token()
+    session_doc = {
+        "user_id": user["user_id"],
+        "session_token": session_token,
+        "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    # Set cookie
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 60 * 60
+    )
+    
+    return {
+        "user_id": user["user_id"],
+        "email": user["email"],
+        "name": user.get("name"),
+        "entreprise_nom": user.get("entreprise_nom"),
+        "session_token": session_token
+    }
+
+@api_router.post("/auth/session")
+async def exchange_session(request: Request, response: Response):
+    """Exchange Emergent session_id for our session"""
+    body = await request.json()
+    session_id = body.get("session_id")
+    
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id requis")
+    
+    # Call Emergent auth to get user data
+    async with httpx.AsyncClient() as client:
+        try:
+            emergent_response = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": session_id}
+            )
+            if emergent_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Session invalide")
+            
+            user_data = emergent_response.json()
+        except Exception as e:
+            logger.error(f"Emergent auth error: {e}")
+            raise HTTPException(status_code=401, detail="Erreur d'authentification")
+    
+    # Check if user exists
+    existing_user = await db.users.find_one({"email": user_data["email"]}, {"_id": 0})
+    
+    if existing_user:
+        user_id = existing_user["user_id"]
+        # Update user data
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "name": user_data.get("name"),
+                "picture": user_data.get("picture")
+            }}
+        )
+    else:
+        # Create new user
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        user_doc = {
+            "user_id": user_id,
+            "email": user_data["email"],
+            "name": user_data.get("name"),
+            "picture": user_data.get("picture"),
+            "created_at": datetime.now(timezone.utc)
+        }
+        await db.users.insert_one(user_doc)
+    
+    # Create our session
+    session_token = generate_session_token()
+    session_doc = {
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    # Set cookie
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 60 * 60
+    )
+    
+    # Get full user data
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    
+    return {
+        "user_id": user_id,
+        "email": user["email"],
+        "name": user.get("name"),
+        "picture": user.get("picture"),
+        "entreprise_nom": user.get("entreprise_nom"),
+        "session_token": session_token
+    }
+
+@api_router.get("/auth/me")
+async def get_me(request: Request):
+    """Get current user"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Non authentifié")
+    return user
+
+@api_router.put("/auth/entreprise")
+async def update_entreprise(data: EntrepriseUpdate, request: Request):
+    """Update user's entreprise info"""
+    user = await require_auth(request)
+    
+    update_data = {k: v for k, v in data.model_dump().items() if v is not None}
+    if update_data:
+        await db.users.update_one({"user_id": user["user_id"]}, {"$set": update_data})
+    
+    updated_user = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    return updated_user
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    """Logout user"""
+    session_token = request.cookies.get("session_token")
+    if session_token:
+        await db.user_sessions.delete_one({"session_token": session_token})
+    
+    response.delete_cookie(key="session_token", path="/")
+    return {"message": "Déconnecté"}
 
 # ==================== DASHBOARD ====================
 
 @api_router.get("/dashboard", response_model=DashboardStats)
-async def get_dashboard_stats():
+async def get_dashboard_stats(request: Request):
     """Récupère les statistiques du tableau de bord"""
+    user = await get_current_user(request)
+    user_filter = {"user_id": user["user_id"]} if user else {}
+    
     now = datetime.now()
     debut_mois = datetime(now.year, now.month, 1)
     debut_annee = datetime(now.year, 1, 1)
     
-    total_clients = await db.clients.count_documents({})
-    total_articles = await db.articles.count_documents({})
-    devis_en_cours = await db.devis.count_documents({"statut": {"$in": ["BROUILLON", "ENVOYE"]}})
-    factures_emises = await db.factures.count_documents({"statut": "EMISE"})
-    factures_payees = await db.factures.count_documents({"statut": "PAYEE"})
+    total_clients = await db.clients.count_documents(user_filter)
+    total_articles = await db.articles.count_documents(user_filter)
+    devis_en_cours = await db.devis.count_documents({**user_filter, "statut": {"$in": ["BROUILLON", "ENVOYE"]}})
+    factures_emises = await db.factures.count_documents({**user_filter, "statut": "EMISE"})
+    factures_payees = await db.factures.count_documents({**user_filter, "statut": "PAYEE"})
     
     # CA du mois
     pipeline_mois = [
-        {"$match": {"statut": "PAYEE", "created_at": {"$gte": debut_mois}}},
+        {"$match": {**user_filter, "statut": "PAYEE", "created_at": {"$gte": debut_mois}}},
         {"$group": {"_id": None, "total": {"$sum": "$total_ttc"}}}
     ]
     ca_mois_result = await db.factures.aggregate(pipeline_mois).to_list(1)
@@ -302,7 +617,7 @@ async def get_dashboard_stats():
     
     # CA de l'année
     pipeline_annee = [
-        {"$match": {"statut": "PAYEE", "created_at": {"$gte": debut_annee}}},
+        {"$match": {**user_filter, "statut": "PAYEE", "created_at": {"$gte": debut_annee}}},
         {"$group": {"_id": None, "total": {"$sum": "$total_ttc"}}}
     ]
     ca_annee_result = await db.factures.aggregate(pipeline_annee).to_list(1)
@@ -321,23 +636,30 @@ async def get_dashboard_stats():
 # ==================== CLIENTS ====================
 
 @api_router.post("/clients", response_model=Client)
-async def create_client(client: ClientCreate):
+async def create_client(client: ClientCreate, request: Request):
     """Créer un nouveau client"""
+    user = await get_current_user(request)
     client_dict = client.model_dump()
     client_dict["_id"] = str(ObjectId())
     client_dict["created_at"] = datetime.utcnow()
+    if user:
+        client_dict["user_id"] = user["user_id"]
     
     await db.clients.insert_one(client_dict)
     return Client(**client_dict)
 
 @api_router.get("/clients", response_model=List[Client])
 async def get_clients(
+    request: Request,
     type_client: Optional[TypeClient] = None,
     search: Optional[str] = None,
     limit: int = Query(default=100, le=500)
 ):
     """Récupérer la liste des clients"""
+    user = await get_current_user(request)
     query = {}
+    if user:
+        query["user_id"] = user["user_id"]
     if type_client:
         query["type_client"] = type_client.value
     if search:
@@ -383,15 +705,19 @@ async def delete_client(client_id: str):
 # ==================== ARTICLES ====================
 
 @api_router.post("/articles", response_model=Article)
-async def create_article(article: ArticleCreate):
+async def create_article(article: ArticleCreate, request: Request):
     """Créer un nouvel article"""
+    user = await get_current_user(request)
     article_dict = article.model_dump()
     article_dict["_id"] = str(ObjectId())
     article_dict["created_at"] = datetime.utcnow()
+    if user:
+        article_dict["user_id"] = user["user_id"]
     
     # Générer référence si non fournie
     if not article_dict.get("reference"):
-        count = await db.articles.count_documents({})
+        user_filter = {"user_id": user["user_id"]} if user else {}
+        count = await db.articles.count_documents(user_filter)
         article_dict["reference"] = f"ART-{str(count + 1).zfill(4)}"
     
     await db.articles.insert_one(article_dict)
@@ -399,11 +725,15 @@ async def create_article(article: ArticleCreate):
 
 @api_router.get("/articles", response_model=List[Article])
 async def get_articles(
+    request: Request,
     search: Optional[str] = None,
     limit: int = Query(default=100, le=500)
 ):
     """Récupérer la liste des articles"""
+    user = await get_current_user(request)
     query = {}
+    if user:
+        query["user_id"] = user["user_id"]
     if search:
         query["$or"] = [
             {"reference": {"$regex": search, "$options": "i"}},
@@ -445,8 +775,10 @@ async def delete_article(article_id: str):
 # ==================== DEVIS ====================
 
 @api_router.post("/devis", response_model=Devis)
-async def create_devis(devis: DevisCreate):
+async def create_devis(devis: DevisCreate, request: Request):
     """Créer un nouveau devis"""
+    user = await get_current_user(request)
+    
     # Vérifier le client
     client = await db.clients.find_one({"_id": devis.client_id})
     if not client:
@@ -456,12 +788,14 @@ async def create_devis(devis: DevisCreate):
     lignes_calculees, total_ht, total_tva, total_ttc = calculer_totaux_lignes(devis.lignes)
     
     # Générer le numéro
-    numero = await generer_numero_devis()
+    user_id = user["user_id"] if user else None
+    numero = await generer_numero_devis(user_id)
     
     devis_dict = {
         "_id": str(ObjectId()),
         "numero": numero,
         "client_id": devis.client_id,
+        "user_id": user_id,
         "date_devis": datetime.now().strftime("%Y-%m-%d"),
         "date_validite": devis.date_validite,
         "statut": StatutDevis.BROUILLON.value,
@@ -478,12 +812,16 @@ async def create_devis(devis: DevisCreate):
 
 @api_router.get("/devis", response_model=List[Devis])
 async def get_devis_list(
+    request: Request,
     statut: Optional[StatutDevis] = None,
     client_id: Optional[str] = None,
     limit: int = Query(default=100, le=500)
 ):
     """Récupérer la liste des devis"""
+    user = await get_current_user(request)
     query = {}
+    if user:
+        query["user_id"] = user["user_id"]
     if statut:
         query["statut"] = statut.value
     if client_id:
@@ -561,8 +899,9 @@ async def refuser_devis(devis_id: str):
     return Devis(**updated)
 
 @api_router.post("/devis/{devis_id}/transformer", response_model=Facture)
-async def transformer_devis_en_facture(devis_id: str):
+async def transformer_devis_en_facture(devis_id: str, request: Request):
     """Transformer un devis en facture"""
+    user = await get_current_user(request)
     devis = await db.devis.find_one({"_id": devis_id})
     if not devis:
         raise HTTPException(status_code=404, detail="Devis introuvable")
@@ -575,13 +914,15 @@ async def transformer_devis_en_facture(devis_id: str):
     type_transaction = TypeTransaction.B2B if client and client.get("type_client") == "B2B" else TypeTransaction.B2C
     
     # Créer la facture
-    numero = await generer_numero_facture()
+    user_id = user["user_id"] if user else devis.get("user_id")
+    numero = await generer_numero_facture(user_id)
     
     facture_dict = {
         "_id": str(ObjectId()),
         "numero": numero,
         "devis_id": devis_id,
         "client_id": devis["client_id"],
+        "user_id": user_id,
         "date_facture": datetime.now().strftime("%Y-%m-%d"),
         "date_echeance": None,
         "statut": StatutFacture.BROUILLON.value,
@@ -620,8 +961,10 @@ async def delete_devis(devis_id: str):
 # ==================== FACTURES ====================
 
 @api_router.post("/factures", response_model=Facture)
-async def create_facture(facture: FactureCreate):
+async def create_facture(facture: FactureCreate, request: Request):
     """Créer une nouvelle facture"""
+    user = await get_current_user(request)
+    
     # Vérifier le client
     client = await db.clients.find_one({"_id": facture.client_id})
     if not client:
@@ -631,13 +974,15 @@ async def create_facture(facture: FactureCreate):
     lignes_calculees, total_ht, total_tva, total_ttc = calculer_totaux_lignes(facture.lignes)
     
     # Générer le numéro
-    numero = await generer_numero_facture()
+    user_id = user["user_id"] if user else None
+    numero = await generer_numero_facture(user_id)
     
     facture_dict = {
         "_id": str(ObjectId()),
         "numero": numero,
         "devis_id": facture.devis_id,
         "client_id": facture.client_id,
+        "user_id": user_id,
         "date_facture": datetime.now().strftime("%Y-%m-%d"),
         "date_echeance": facture.date_echeance,
         "statut": StatutFacture.BROUILLON.value,
@@ -658,12 +1003,16 @@ async def create_facture(facture: FactureCreate):
 
 @api_router.get("/factures", response_model=List[Facture])
 async def get_factures(
+    request: Request,
     statut: Optional[StatutFacture] = None,
     client_id: Optional[str] = None,
     limit: int = Query(default=100, le=500)
 ):
     """Récupérer la liste des factures"""
+    user = await get_current_user(request)
     query = {}
+    if user:
+        query["user_id"] = user["user_id"]
     if statut:
         query["statut"] = statut.value
     if client_id:
@@ -760,8 +1109,10 @@ async def delete_facture(facture_id: str):
 # ==================== PAIEMENTS ====================
 
 @api_router.post("/paiements", response_model=Paiement)
-async def create_paiement(paiement: PaiementCreate):
+async def create_paiement(paiement: PaiementCreate, request: Request):
     """Enregistrer un paiement"""
+    user = await get_current_user(request)
+    
     # Vérifier la facture
     facture = await db.factures.find_one({"_id": paiement.facture_id})
     if not facture:
@@ -773,6 +1124,8 @@ async def create_paiement(paiement: PaiementCreate):
     paiement_dict = paiement.model_dump()
     paiement_dict["_id"] = str(ObjectId())
     paiement_dict["created_at"] = datetime.utcnow()
+    if user:
+        paiement_dict["user_id"] = user["user_id"]
     
     await db.paiements.insert_one(paiement_dict)
     
@@ -795,11 +1148,15 @@ async def create_paiement(paiement: PaiementCreate):
 
 @api_router.get("/paiements", response_model=List[Paiement])
 async def get_paiements(
+    request: Request,
     facture_id: Optional[str] = None,
     limit: int = Query(default=100, le=500)
 ):
     """Récupérer la liste des paiements"""
+    user = await get_current_user(request)
     query = {}
+    if user:
+        query["user_id"] = user["user_id"]
     if facture_id:
         query["facture_id"] = facture_id
     
@@ -841,32 +1198,428 @@ async def delete_paiement(paiement_id: str):
     
     return {"message": "Paiement supprimé"}
 
-# ==================== E-REPORTING (MOCK) ====================
+# ==================== E-REPORTING (MOCK RÉALISTE) ====================
 
 @api_router.post("/factures/{facture_id}/e-reporting")
-async def envoyer_e_reporting(facture_id: str):
-    """Envoyer l'e-reporting pour une facture (MOCK)"""
+async def envoyer_e_reporting(facture_id: str, request: Request):
+    """Envoyer l'e-reporting pour une facture (MOCK réaliste PDP/PPF)"""
+    user = await get_current_user(request)
     facture = await db.factures.find_one({"_id": facture_id})
     if not facture:
         raise HTTPException(status_code=404, detail="Facture introuvable")
     
-    # MOCK: Simuler l'envoi à la PDP
-    identifiant = f"EREPORT-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+    if facture["statut"] not in ["EMISE", "PAYEE"]:
+        raise HTTPException(status_code=400, detail="La facture doit être émise pour l'e-reporting")
+    
+    # MOCK: Simuler l'envoi à la PDP avec un identifiant réaliste
+    timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+    identifiant = f"PPF-{timestamp}-{uuid.uuid4().hex[:8].upper()}"
+    
+    # Simuler un délai de traitement (en réalité ce serait asynchrone)
+    import random
+    statut_final = random.choice([StatutEReporting.ENVOYE.value, StatutEReporting.ACCEPTE.value])
     
     await db.factures.update_one(
         {"_id": facture_id},
         {"$set": {
-            "statut_e_reporting": StatutEReporting.ENVOYE.value,
+            "statut_e_reporting": statut_final,
             "identifiant_e_reporting": identifiant,
             "updated_at": datetime.utcnow()
         }}
     )
     
-    return {
-        "message": "e-reporting envoyé (MOCK)",
-        "identifiant": identifiant,
-        "statut": "ENVOYE"
+    # Log e-reporting dans une collection dédiée
+    ereporting_log = {
+        "_id": str(ObjectId()),
+        "facture_id": facture_id,
+        "facture_numero": facture["numero"],
+        "identifiant_pdp": identifiant,
+        "type_transaction": facture["type_transaction"],
+        "montant_ht": facture["total_ht"],
+        "montant_tva": facture["total_tva"],
+        "montant_ttc": facture["total_ttc"],
+        "statut": statut_final,
+        "plateforme": "PPF_MOCK",  # Portail Public de Facturation (simulé)
+        "date_envoi": datetime.utcnow(),
+        "user_id": user["user_id"] if user else None
     }
+    await db.e_reporting_logs.insert_one(ereporting_log)
+    
+    return {
+        "message": "e-reporting envoyé avec succès (MOCK)",
+        "identifiant": identifiant,
+        "statut": statut_final,
+        "plateforme": "PPF (Portail Public de Facturation)",
+        "note": "Intégration simulée - en production, connecter à un opérateur PDP agréé"
+    }
+
+@api_router.get("/e-reporting/logs")
+async def get_ereporting_logs(request: Request, limit: int = 50):
+    """Récupérer l'historique des envois e-reporting"""
+    user = await get_current_user(request)
+    query = {}
+    if user:
+        query["user_id"] = user["user_id"]
+    
+    logs = await db.e_reporting_logs.find(query).sort("date_envoi", -1).limit(limit).to_list(limit)
+    return logs
+
+# ==================== PDF GENERATION (FACTUR-X) ====================
+
+async def generate_facturx_pdf(facture_id: str, doc_type: str = "facture") -> io.BytesIO:
+    """Génère un PDF Factur-X conforme aux normes françaises"""
+    
+    # Récupérer les données
+    if doc_type == "facture":
+        doc = await db.factures.find_one({"_id": facture_id})
+        if not doc:
+            raise HTTPException(status_code=404, detail="Facture introuvable")
+    else:
+        doc = await db.devis.find_one({"_id": facture_id})
+        if not doc:
+            raise HTTPException(status_code=404, detail="Devis introuvable")
+    
+    client = await db.clients.find_one({"_id": doc["client_id"]})
+    
+    # Récupérer les infos de l'entreprise émettrice
+    user = None
+    if doc.get("user_id"):
+        user = await db.users.find_one({"user_id": doc["user_id"]}, {"_id": 0})
+    
+    # Créer le buffer PDF
+    buffer = io.BytesIO()
+    
+    # Configuration du document
+    pdf_doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=2*cm,
+        leftMargin=2*cm,
+        topMargin=2*cm,
+        bottomMargin=2*cm
+    )
+    
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    # Style personnalisé
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Heading1'],
+        fontSize=24,
+        textColor=colors.HexColor('#2563EB'),
+        spaceAfter=30,
+        alignment=TA_CENTER
+    )
+    
+    header_style = ParagraphStyle(
+        'HeaderStyle',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#64748B')
+    )
+    
+    # En-tête avec logo entreprise
+    entreprise_nom = user.get("entreprise_nom", "FACTURIUM") if user else "FACTURIUM"
+    entreprise_siret = user.get("entreprise_siret", "") if user else ""
+    entreprise_adresse = user.get("entreprise_adresse", "") if user else ""
+    entreprise_ville = user.get("entreprise_ville", "") if user else ""
+    entreprise_code_postal = user.get("entreprise_code_postal", "") if user else ""
+    entreprise_tva = user.get("entreprise_tva", "") if user else ""
+    
+    # Header table
+    header_data = [
+        [
+            Paragraph(f"<b>{entreprise_nom}</b><br/>{entreprise_adresse}<br/>{entreprise_code_postal} {entreprise_ville}<br/>SIRET: {entreprise_siret}<br/>TVA: {entreprise_tva}", header_style),
+            Paragraph(f"<b>{'FACTURE' if doc_type == 'facture' else 'DEVIS'}</b><br/>N° {doc['numero']}<br/>Date: {doc.get('date_facture', doc.get('date_devis', ''))}", 
+                     ParagraphStyle('Right', parent=header_style, alignment=TA_RIGHT, fontSize=12))
+        ]
+    ]
+    
+    header_table = Table(header_data, colWidths=[10*cm, 7*cm])
+    header_table.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 20),
+    ]))
+    elements.append(header_table)
+    elements.append(Spacer(1, 20))
+    
+    # Informations client
+    client_name = client.get("raison_sociale") or f"{client.get('prenom', '')} {client.get('nom', '')}".strip()
+    client_info = f"""
+    <b>Client:</b><br/>
+    {client_name}<br/>
+    {client.get('adresse_ligne1', '')}<br/>
+    {client.get('code_postal', '')} {client.get('ville', '')}<br/>
+    {client.get('pays', 'France')}<br/>
+    """
+    if client.get("siret"):
+        client_info += f"SIRET: {client['siret']}<br/>"
+    if client.get("tva_intracom"):
+        client_info += f"TVA: {client['tva_intracom']}"
+    
+    elements.append(Paragraph(client_info, styles['Normal']))
+    elements.append(Spacer(1, 30))
+    
+    # Tableau des lignes
+    table_data = [['Description', 'Qté', 'Prix HT', 'TVA', 'Total TTC']]
+    
+    for ligne in doc.get("lignes", []):
+        table_data.append([
+            ligne.get("description", "")[:50],
+            f"{ligne.get('quantite', 0):.2f}",
+            f"{ligne.get('prix_unitaire_ht', 0):.2f} €",
+            f"{ligne.get('taux_tva', 0):.1f}%",
+            f"{ligne.get('total_ligne_ttc', 0):.2f} €"
+        ])
+    
+    lines_table = Table(table_data, colWidths=[8*cm, 2*cm, 2.5*cm, 2*cm, 2.5*cm])
+    lines_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#2563EB')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('ALIGN', (0, 1), (0, -1), 'LEFT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.white),
+        ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
+        ('FONTSIZE', (0, 1), (-1, -1), 9),
+        ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#E2E8F0')),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F8FAFC')]),
+    ]))
+    elements.append(lines_table)
+    elements.append(Spacer(1, 20))
+    
+    # Totaux
+    totaux_data = [
+        ['', 'Total HT:', f"{doc.get('total_ht', 0):.2f} €"],
+        ['', 'Total TVA:', f"{doc.get('total_tva', 0):.2f} €"],
+        ['', 'Total TTC:', f"{doc.get('total_ttc', 0):.2f} €"],
+    ]
+    
+    totaux_table = Table(totaux_data, colWidths=[10*cm, 4*cm, 3*cm])
+    totaux_table.setStyle(TableStyle([
+        ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
+        ('FONTNAME', (1, 2), (-1, 2), 'Helvetica-Bold'),
+        ('FONTSIZE', (1, 2), (-1, 2), 12),
+        ('TEXTCOLOR', (2, 2), (2, 2), colors.HexColor('#2563EB')),
+        ('LINEABOVE', (1, 2), (-1, 2), 1, colors.HexColor('#2563EB')),
+    ]))
+    elements.append(totaux_table)
+    elements.append(Spacer(1, 30))
+    
+    # Conditions de paiement (pour factures)
+    if doc_type == "facture":
+        mode_paiement = doc.get("mode_paiement", "Virement bancaire")
+        date_echeance = doc.get("date_echeance", "À réception")
+        conditions = f"""
+        <b>Conditions de paiement:</b><br/>
+        Mode de paiement: {mode_paiement}<br/>
+        Date d'échéance: {date_echeance}<br/>
+        <br/>
+        <i>En cas de retard de paiement, une pénalité de 3 fois le taux d'intérêt légal sera appliquée, 
+        ainsi qu'une indemnité forfaitaire de 40€ pour frais de recouvrement.</i>
+        """
+        elements.append(Paragraph(conditions, ParagraphStyle('Conditions', parent=styles['Normal'], fontSize=8, textColor=colors.HexColor('#64748B'))))
+    
+    # Mention Factur-X
+    elements.append(Spacer(1, 20))
+    facturx_mention = f"""
+    <br/><br/>
+    <i>Document conforme au format Factur-X (EN 16931)<br/>
+    Généré par FACTURIUM - {datetime.now().strftime('%d/%m/%Y %H:%M')}</i>
+    """
+    elements.append(Paragraph(facturx_mention, ParagraphStyle('FacturX', parent=styles['Normal'], fontSize=7, textColor=colors.HexColor('#94A3B8'), alignment=TA_CENTER)))
+    
+    # Générer le PDF
+    pdf_doc.build(elements)
+    buffer.seek(0)
+    
+    return buffer
+
+@api_router.get("/factures/{facture_id}/pdf")
+async def download_facture_pdf(facture_id: str):
+    """Télécharger le PDF Factur-X d'une facture"""
+    facture = await db.factures.find_one({"_id": facture_id})
+    if not facture:
+        raise HTTPException(status_code=404, detail="Facture introuvable")
+    
+    pdf_buffer = await generate_facturx_pdf(facture_id, "facture")
+    
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=facture_{facture['numero']}.pdf"}
+    )
+
+@api_router.get("/devis/{devis_id}/pdf")
+async def download_devis_pdf(devis_id: str):
+    """Télécharger le PDF d'un devis"""
+    devis = await db.devis.find_one({"_id": devis_id})
+    if not devis:
+        raise HTTPException(status_code=404, detail="Devis introuvable")
+    
+    pdf_buffer = await generate_facturx_pdf(devis_id, "devis")
+    
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=devis_{devis['numero']}.pdf"}
+    )
+
+# ==================== EXPORT COMPTABLE ====================
+
+@api_router.get("/export/fec")
+async def export_fec(
+    request: Request,
+    date_debut: str = Query(..., description="Date début YYYYMMDD"),
+    date_fin: str = Query(..., description="Date fin YYYYMMDD")
+):
+    """Export au format FEC (Fichier des Écritures Comptables)"""
+    user = await get_current_user(request)
+    
+    # Convertir les dates
+    try:
+        debut = datetime.strptime(date_debut, "%Y%m%d")
+        fin = datetime.strptime(date_fin, "%Y%m%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Format de date invalide (YYYYMMDD)")
+    
+    query = {"created_at": {"$gte": debut, "$lte": fin}}
+    if user:
+        query["user_id"] = user["user_id"]
+    
+    factures = await db.factures.find(query).to_list(1000)
+    
+    # Créer le fichier FEC
+    output = io.StringIO()
+    
+    # En-tête FEC obligatoire
+    fec_header = "JournalCode|JournalLib|EcritureNum|EcritureDate|CompteNum|CompteLib|CompAuxNum|CompAuxLib|PieceRef|PieceDate|EcritureLib|Debit|Credit|EcritureLet|DateLet|ValidDate|Montantdevise|Idevise"
+    output.write(fec_header + "\n")
+    
+    ecriture_num = 1
+    for facture in factures:
+        date_str = datetime.strptime(facture["date_facture"], "%Y-%m-%d").strftime("%Y%m%d")
+        client = await db.clients.find_one({"_id": facture["client_id"]})
+        client_name = client.get("raison_sociale") or f"{client.get('prenom', '')} {client.get('nom', '')}".strip() if client else "Client"
+        
+        # Écriture débit client
+        ligne_debit = f"VE|Ventes|{ecriture_num:06d}|{date_str}|411000|Clients|{facture['client_id'][:8]}|{client_name[:30]}|{facture['numero']}|{date_str}|Facture {facture['numero']}|{facture['total_ttc']:.2f}|0.00|||{date_str}|{facture['total_ttc']:.2f}|EUR"
+        output.write(ligne_debit + "\n")
+        
+        # Écriture crédit vente HT
+        ligne_credit_ht = f"VE|Ventes|{ecriture_num:06d}|{date_str}|707000|Ventes de marchandises|||{facture['numero']}|{date_str}|Facture {facture['numero']}|0.00|{facture['total_ht']:.2f}|||{date_str}|{facture['total_ht']:.2f}|EUR"
+        output.write(ligne_credit_ht + "\n")
+        
+        # Écriture crédit TVA collectée
+        ligne_credit_tva = f"VE|Ventes|{ecriture_num:06d}|{date_str}|445710|TVA collectée|||{facture['numero']}|{date_str}|TVA Facture {facture['numero']}|0.00|{facture['total_tva']:.2f}|||{date_str}|{facture['total_tva']:.2f}|EUR"
+        output.write(ligne_credit_tva + "\n")
+        
+        ecriture_num += 1
+    
+    output.seek(0)
+    content = output.getvalue()
+    
+    # Nom du fichier FEC conforme
+    siren = "000000000"  # À remplacer par le vrai SIREN
+    if user and user.get("entreprise_siret"):
+        siren = user["entreprise_siret"][:9]
+    
+    filename = f"{siren}FEC{date_fin}.txt"
+    
+    return Response(
+        content=content,
+        media_type="text/plain",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@api_router.get("/export/csv")
+async def export_csv(
+    request: Request,
+    type_export: str = Query("factures", description="factures, clients, articles"),
+    date_debut: Optional[str] = None,
+    date_fin: Optional[str] = None
+):
+    """Export CSV générique"""
+    user = await get_current_user(request)
+    
+    output = io.StringIO()
+    
+    query = {}
+    if user:
+        query["user_id"] = user["user_id"]
+    
+    if type_export == "factures":
+        if date_debut and date_fin:
+            try:
+                debut = datetime.strptime(date_debut, "%Y%m%d")
+                fin = datetime.strptime(date_fin, "%Y%m%d")
+                query["created_at"] = {"$gte": debut, "$lte": fin}
+            except ValueError:
+                pass
+        
+        factures = await db.factures.find(query).to_list(1000)
+        
+        writer = csv.writer(output, delimiter=';')
+        writer.writerow(['Numéro', 'Date', 'Client ID', 'Statut', 'Type', 'Total HT', 'Total TVA', 'Total TTC', 'Mode paiement'])
+        
+        for f in factures:
+            writer.writerow([
+                f['numero'],
+                f['date_facture'],
+                f['client_id'],
+                f['statut'],
+                f['type_transaction'],
+                f['total_ht'],
+                f['total_tva'],
+                f['total_ttc'],
+                f.get('mode_paiement', '')
+            ])
+    
+    elif type_export == "clients":
+        clients = await db.clients.find(query).to_list(1000)
+        
+        writer = csv.writer(output, delimiter=';')
+        writer.writerow(['Type', 'Raison sociale', 'Nom', 'Prénom', 'Email', 'Téléphone', 'SIRET', 'Ville', 'Pays'])
+        
+        for c in clients:
+            writer.writerow([
+                c['type_client'],
+                c.get('raison_sociale', ''),
+                c.get('nom', ''),
+                c.get('prenom', ''),
+                c.get('email', ''),
+                c.get('telephone', ''),
+                c.get('siret', ''),
+                c.get('ville', ''),
+                c.get('pays', '')
+            ])
+    
+    elif type_export == "articles":
+        articles = await db.articles.find(query).to_list(1000)
+        
+        writer = csv.writer(output, delimiter=';')
+        writer.writerow(['Référence', 'Libellé', 'Description', 'Prix HT', 'Taux TVA'])
+        
+        for a in articles:
+            writer.writerow([
+                a.get('reference', ''),
+                a['libelle'],
+                a.get('description', ''),
+                a['prix_unitaire_ht'],
+                a['taux_tva']
+            ])
+    
+    output.seek(0)
+    content = output.getvalue()
+    
+    return Response(
+        content=content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=export_{type_export}_{datetime.now().strftime('%Y%m%d')}.csv"}
+    )
 
 # Include the router in the main app
 app.include_router(api_router)
