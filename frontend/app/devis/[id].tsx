@@ -156,7 +156,7 @@ export default function DevisDetailScreen() {
               </TouchableOpacity>
               <TouchableOpacity style={[styles.actionBtn, styles.dangerBtn]} onPress={() => handleAction('refuser')} disabled={actionLoading}>
                 <Ionicons name="close-circle" size={20} color="#FFF" />
-                <Text style={styles.actionBtnTextWhite}>Refus\u00e9 par le client</Text>
+                <Text style={styles.actionBtnTextWhite}>Refusé par le client</Text>
               </TouchableOpacity>
             </>
           )}
