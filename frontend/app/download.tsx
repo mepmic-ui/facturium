@@ -113,6 +113,63 @@ export default function DownloadScreen() {
           <FeatureItem icon="shield-checkmark" text="Conforme législation française" />
         </View>
 
+        {/* Logo Download Section */}
+        <View style={styles.logoSection}>
+          <Text style={styles.sectionTitle}>Logo FACTURIUM</Text>
+          <Text style={styles.sectionDesc}>Téléchargez le logo officiel en haute résolution.</Text>
+          <View style={styles.logoPreviewContainer}>
+            <Image 
+              source={{ uri: `${API_URL}/api/logo/png?size=256` }} 
+              style={styles.logoPreview} 
+              resizeMode="contain"
+            />
+          </View>
+          <View style={styles.logoButtons}>
+            <TouchableOpacity style={styles.logoDlBtn} onPress={() => {
+              const url = `${API_URL}/api/logo/png?size=512&download=true`;
+              if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'facturium_logo_512x512.png';
+                a.click();
+              } else {
+                Linking.openURL(url);
+              }
+            }}>
+              <Ionicons name="image-outline" size={18} color="#FFF" />
+              <Text style={styles.logoDlBtnText}>512 x 512</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.logoDlBtn} onPress={() => {
+              const url = `${API_URL}/api/logo/png?size=1024&download=true`;
+              if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'facturium_logo_1024x1024.png';
+                a.click();
+              } else {
+                Linking.openURL(url);
+              }
+            }}>
+              <Ionicons name="image-outline" size={18} color="#FFF" />
+              <Text style={styles.logoDlBtnText}>1024 x 1024</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.logoDlBtn, styles.logoDlBtnHD]} onPress={() => {
+              const url = `${API_URL}/api/logo/png?size=2048&download=true`;
+              if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'facturium_logo_2048x2048.png';
+                a.click();
+              } else {
+                Linking.openURL(url);
+              }
+            }}>
+              <Ionicons name="sparkles" size={18} color="#FFF" />
+              <Text style={styles.logoDlBtnText}>2048 x 2048 HD</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Share Button */}
         <TouchableOpacity style={styles.shareBtn} onPress={handleShare}>
           <Ionicons name="share-social" size={22} color="#FFF" />
