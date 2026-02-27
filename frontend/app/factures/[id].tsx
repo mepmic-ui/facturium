@@ -249,7 +249,7 @@ export default function FactureDetailScreen() {
             <Text style={styles.modalLabel}>Montant</Text>
             <View style={styles.montantInput}>
               <TextInput style={styles.montantField} value={paiementMontant} onChangeText={setPaiementMontant} placeholder={`Max: ${formatCurrency(resteAPayer)}`} placeholderTextColor="#94A3B8" keyboardType="decimal-pad" />
-              <Text style={styles.montantCurrency}>\u20ac</Text>
+              <Text style={styles.montantCurrency}>€</Text>
             </View>
             <Text style={styles.modalLabel}>Mode de paiement</Text>
             <View style={styles.modesGrid}>
