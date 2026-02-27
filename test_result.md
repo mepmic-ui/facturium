@@ -422,12 +422,17 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Complete FACTURIUM API testing"
+    - "Authentication system (register/login)"
+    - "PDF Generation (Factur-X)"
+    - "Export Comptable (FEC/CSV)"
+    - "e-Reporting Mock System"
   stuck_tasks:
     - "API response format issue (minor)"
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
   - agent: "testing"
     message: "Comprehensive FACTURIUM backend API testing completed. All 21 core functionality tests passed successfully. The API is fully functional for French invoicing operations including clients, articles, devis, factures, and paiements. Only minor issue identified: Pydantic model serialization showing '_id' instead of 'id' in responses, but this doesn't affect functionality. Dashboard, CRUD operations, business logic (calculations, status transitions, numero generation) all working correctly. API ready for production use."
+  - agent: "main"
+    message: "FACTURIUM v2.0 NEW FEATURES added for testing: Authentication APIs, PDF Generation (Factur-X), Export Comptable (FEC/CSV), e-Reporting Mock system. All features implemented and ready for testing."
