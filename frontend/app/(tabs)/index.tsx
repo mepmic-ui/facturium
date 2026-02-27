@@ -14,6 +14,7 @@ const formatCurrency = (amount: number) => {
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
