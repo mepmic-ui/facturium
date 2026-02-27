@@ -353,6 +353,54 @@ backend:
         agent: "testing"
         comment: "Minor: Pydantic models configured with Field(alias='_id') but API responses show '_id' instead of 'id'. This doesn't break functionality but affects API contract consistency. The populate_by_name = True config may not be working as expected"
 
+  - task: "Authentication system (register/login)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "V2.0 feature: Email/password authentication with session management implemented. Routes: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me, PUT /api/auth/entreprise, POST /api/auth/logout"
+
+  - task: "PDF Generation (Factur-X)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "V2.0 feature: PDF generation with Factur-X compliance for French invoicing. Routes: GET /api/factures/{facture_id}/pdf, GET /api/devis/{devis_id}/pdf"
+
+  - task: "Export Comptable (FEC/CSV)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "V2.0 feature: French legal accounting exports. FEC format for legal compliance and CSV exports for various data types. Routes: GET /api/export/fec, GET /api/export/csv"
+
+  - task: "e-Reporting Mock System"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "V2.0 feature: Mock e-reporting system for French PDP/PPF integration. Routes: POST /api/factures/{facture_id}/e-reporting, GET /api/e-reporting/logs"
+
 frontend:
   - task: "Frontend integration testing"
     implemented: false
