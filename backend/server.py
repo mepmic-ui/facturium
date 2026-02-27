@@ -1737,13 +1737,13 @@ async def generate_logo(
         try:
             target_text_w = int(size * 0.72)
             font_size = int(size * 0.11)
-            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", font_size)
+            font = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", font_size)
             
             text_bbox = draw.textbbox((0, 0), text, font=font)
             actual_w = text_bbox[2] - text_bbox[0]
             if actual_w > target_text_w:
                 font_size = int(font_size * target_text_w / actual_w)
-                font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", font_size)
+                font = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", font_size)
                 text_bbox = draw.textbbox((0, 0), text, font=font)
                 actual_w = text_bbox[2] - text_bbox[0]
             
