@@ -43,3 +43,7 @@ yarn-error.log*
 # Metro
 .metro-cache/
 .metro-health-check*
+-e 
+# Environment files
+*.env
+*.env.*
